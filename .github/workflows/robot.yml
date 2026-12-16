@@ -1,0 +1,37 @@
+name: 213 Games Cloud Recorder
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install browser tools
+        run: |
+          pip install playwright
+          playwright install chromium
+
+      - name: Run draw recorder
+        run: python scraper.py
+
+      - name: Save new draws to CSV
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add draws.csv || true
+          git diff --quiet && git diff --staged --quiet || git commit -m "Record new 213 Games draws"
+          git push
